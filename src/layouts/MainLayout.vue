@@ -1,8 +1,7 @@
 <template>
   <CreateChannelDialog v-model="createDialog" @create="handleAddChannel" />
-  
+
   <q-layout view="hHh LpR fFf">
-    
     <!-- Hlavicka -->
     <q-header elevated class="bg-primary text-white">
       <q-toolbar>
@@ -43,9 +42,9 @@
                 </q-item-section>
                 <q-item-section>{{ $t('layout.status.offline') }}</q-item-section>
               </q-item>
-              
+
               <q-separator />
-              
+
               <!-- Prepinac notifikacii -->
               <q-item tag="label" v-ripple>
                 <q-item-section>
@@ -62,7 +61,7 @@
                 <q-item-section avatar><q-icon name="notifications" /></q-item-section>
                 <q-item-section>{{ $t('layout.enableNotifications') }}</q-item-section>
               </q-item>
-              
+
               <q-item clickable v-close-popup @click="logout">
                 <q-item-section avatar><q-icon name="logout" /></q-item-section>
                 <q-item-section>{{ $t('layout.logout') }}</q-item-section>
@@ -91,7 +90,7 @@
             </q-btn>
           </q-item-section>
         </q-item>
-        
+
         <!-- Vykreslenie kanalov -->
         <q-item
           v-for="channel in sortedChannels"
@@ -102,7 +101,7 @@
           active-class="bg-blue-1 text-primary text-bold"
           @click="selectChannel(channel)"
         >
-          <!-- Opustenie kanala pomocou stlacenia mysi-->
+          <!-- Opustenie kanala pomocou stlacenia mysi -->
           <q-menu context-menu>
             <q-list dense style="min-width: 120px">
               <q-item clickable v-close-popup @click="leaveChannel(channel)">
@@ -197,8 +196,9 @@ function onPresenceUpdate({ userId, status }) {
   store.presence[userId] = status
 }
 
-// Kanal zrusil spravca -> odstranime ho zo zoznamu
+// Kanal zrusil spravca -> v offline rezime ignorujeme, zosynchronizuje sa po navrate
 function onChannelDeleted({ channelId, channelName, deletedBy }) {
+  if (store.currentUser.status === 'offline') return
   const removed = removeChannel(c => Number(c.id) === Number(channelId))
   if (removed && deletedBy !== authStore.user?.id) {
     $q.notify({ type: 'warning', message: t('layout.notify.channelDeleted', { channel: channelName }) })
@@ -207,11 +207,13 @@ function onChannelDeleted({ channelId, channelName, deletedBy }) {
 
 // Zmena clenov otvoreneho kanala (join, invite, kick, cancel) -> obnovime zoznam clenov
 function onMembersChanged({ channelId }) {
+  if (store.currentUser.status === 'offline') return
   if (Number(channelId) === Number(store.currentChannel?.id)) store.ui.membersRefresh++
 }
 
-// Trvale vyhodenie z kanala -> kanal hned zmizne zo zoznamu
+// Trvale vyhodenie z kanala -> v offline rezime ignorujeme, zosynchronizuje sa po navrate
 function onChannelBanned({ channelId, channelName, bannedBy }) {
+  if (store.currentUser.status === 'offline') return
   removeChannel(c => Number(c.id) === Number(channelId))
   $q.notify({
     type: 'negative',
@@ -222,8 +224,9 @@ function onChannelBanned({ channelId, channelName, bannedBy }) {
   })
 }
 
-// Spravca odobral pouzivatela zo sukromneho kanala (/revoke) -> kanal zmizne zo zoznamu
+// Spravca odobral pouzivatela zo sukromneho kanala (/revoke) -> v offline rezime ignorujeme
 function onChannelRevoked({ channelId, channelName, revokedBy }) {
+  if (store.currentUser.status === 'offline') return
   removeChannel(c => Number(c.id) === Number(channelId))
   $q.notify({
     type: 'warning',
@@ -232,8 +235,10 @@ function onChannelRevoked({ channelId, channelName, revokedBy }) {
   })
 }
 
-// Pozvanka do kanala -> kanal sa hned zobrazi zvyrazneny na vrchu zoznamu
+// Pozvanka do kanala -> v offline rezime ju ignorujeme, pride az po prepnuti do online/dnd
 function onChannelInvited({ channel, invitedBy }) {
+  if (store.currentUser.status === 'offline') return
+
   const existing = store.channels.find(c => Number(c.id) === Number(channel.id))
   if (existing) {
     existing.isInvited = true
@@ -253,6 +258,36 @@ function onChannelInvited({ channel, invitedBy }) {
   })
 }
 
+// Nacitanie zoznamu kanalov zo servera
+async function fetchChannels() {
+  try {
+    const response = await api.get('/channels')
+    store.channels = response.data.map(ch => ({
+      id: ch.id,
+      name: ch.channelName,
+      type: ch.isPrivate ? 'private' : 'public',
+      adminId: ch.adminId,
+      isInvited: Boolean(ch.isInvited) // neprecitana pozvanka prezije reload aj offline
+    }))
+
+    // Ak aktualny kanal uz neexistuje (napr. ban/revoke/delete pocas offline), prepneme na prvy dostupny
+    const currentStillExists = store.channels.some(
+      c => Number(c.id) === Number(store.currentChannel?.id)
+    )
+    if (!currentStillExists) {
+      store.currentChannel = store.channels[0] || {}
+    }
+  } catch (error) {
+    console.error('Failed to load channels:', error)
+  }
+}
+
+function joinAllChannelsFromLayout() {
+  store.channels.forEach((ch) => {
+    if (ch.id) socket.emit('joinChannel', ch.id)
+  })
+}
+
 // Nacitanie kanalov pri spusteni
 onMounted(async () => {
   socket.on('channel:invited', onChannelInvited)
@@ -263,26 +298,12 @@ onMounted(async () => {
   socket.on('presence:all', onPresenceAll)
   socket.on('presence:update', onPresenceUpdate)
   socket.on('channel:deleted', onChannelDeleted)
+
   // Spojenie sa otvara az po prihlaseni (token sa posiela v handshake)
   if (socket.connected) identify()
   else socket.connect()
 
-  try {
-    const response = await api.get('/channels')
-    store.channels = response.data.map(ch => ({
-      id: ch.id,
-      name: ch.channelName,
-      type: ch.isPrivate ? 'private' : 'public',
-      adminId: ch.adminId,
-      isInvited: Boolean(ch.isInvited) // neprecitana pozvanka prezije reload
-    }))
-
-    if (store.channels.length > 0 && !store.currentChannel?.name) {
-      store.currentChannel = store.channels[0]
-    }
-  } catch (error) {
-    console.error('Failed to load channels:', error)
-  }
+  await fetchChannels()
 })
 
 onUnmounted(() => {
@@ -307,6 +328,17 @@ watch(
 watch(
   () => store.settings.notifyOnlyMentions,
   (v) => localStorage.setItem('notify_only_mentions', String(v))
+)
+
+// Pri navrate z offline stavu nacitame zoznam kanalov (vratane novych pozvanok)
+watch(
+  () => store.currentUser.status,
+  async (newStatus, oldStatus) => {
+    if (oldStatus === 'offline' && newStatus !== 'offline') {
+      await fetchChannels()
+      joinAllChannelsFromLayout()
+    }
+  }
 )
 
 // Pripojenie do kanala cez API
