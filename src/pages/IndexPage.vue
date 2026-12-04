@@ -241,6 +241,9 @@ function joinAllChannels() {
 }
 
 function onNewMessage(raw) {
+  // V offline rezime spravy neprijimame
+  if (store.currentUser.status === 'offline') return
+
   console.log('new:message received', raw, 'current channel:', store.currentChannel?.id)
 
   const msg = mapMessage(raw)
@@ -252,6 +255,7 @@ function onNewMessage(raw) {
 }
 
 function onTypingUpdate(data) {
+  if (store.currentUser.status === 'offline') return
   if (Number(data.channelId) !== Number(store.currentChannel?.id)) return
   if (!data.nickname || data.nickname === authStore.user?.nickname) return
 
@@ -305,6 +309,20 @@ watch(() => store.currentChannel?.id, (newId, oldId) => {
   showLiveText.value = false
   selectedTypingUser.value = null
   fetchMessages()
+})
+
+// Offline -> Online/DND synchronizacia
+watch(() => store.currentUser.status, async (newStatus, oldStatus) => {
+  if (newStatus === 'offline') {
+    clearAllTypingUsers()
+    showLiveText.value = false
+    selectedTypingUser.value = null
+    return
+  }
+
+  if (oldStatus === 'offline') {
+    await fetchMessages()
+  }
 })
 
 // Odosielanie
@@ -394,6 +412,7 @@ async function handleCommand(cmdText) {
 }
 
 function simulateTyping(val) {
+  if (store.currentUser.status === 'offline') return
   if (!store.currentChannel?.id || !authStore.user?.nickname) return
 
   const textToSend = val && val.startsWith('/') ? '' : (val || '')
