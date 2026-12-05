@@ -107,6 +107,14 @@
               <q-item clickable v-close-popup @click="leaveChannel(channel)">
                 <q-item-section class="text-negative">{{ $t('layout.leaveChannel') }}</q-item-section>
               </q-item>
+              <q-item
+                v-if="channel.adminId === authStore.user?.id"
+                clickable
+                v-close-popup
+                @click="deleteChannel(channel)"
+              >
+                <q-item-section class="text-negative">{{ $t('layout.deleteChannel') }}</q-item-section>
+              </q-item>
             </q-list>
           </q-menu>
 
@@ -392,6 +400,17 @@ async function leaveChannel(channel) {
     $q.notify({ type: 'positive', message: response.data?.message || t('layout.notify.left', { channel: channel.name }) })
   } catch (error) {
     $q.notify({ type: 'negative', message: error.response?.data?.message || t('layout.notify.leaveFailed') })
+  }
+}
+
+// Zrusenie kanala spravcom (rovnako ako prikaz /quit)
+async function deleteChannel(channel) {
+  try {
+    const response = await api.post('/channels/quit', { channelName: channel.name })
+    removeChannel(c => c.name === channel.name)
+    $q.notify({ type: 'positive', message: response.data?.message })
+  } catch (error) {
+    $q.notify({ type: 'negative', message: error.response?.data?.message || t('layout.notify.deleteFailed') })
   }
 }
 
