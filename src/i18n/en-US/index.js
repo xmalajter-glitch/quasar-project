@@ -75,6 +75,7 @@ export default {
     admin: 'Admin',
     notify: {
       channelDeleted: 'Channel {channel} was deleted by its admin.',
+      channelExpired: 'Channel {channel} was deleted after 30 days without activity.',
       bannedByAdmin: 'Admin {admin} permanently banned you from {channel}.',
       bannedByVote: 'Members kicked you from {channel}. You are permanently banned.',
       revoked: 'Admin {admin} removed you from {channel}.',

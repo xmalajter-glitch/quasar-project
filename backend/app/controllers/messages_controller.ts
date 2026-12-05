@@ -2,6 +2,8 @@ import type { HttpContext } from '@adonisjs/core/http'
 import Message from '#models/message'
 import ChannelUser from '#models/channel_user'
 import Ws from '#services/ws'
+import Channel from '#models/channel'
+import { DateTime } from 'luxon'
 
 export default class MessagesController {
   
@@ -69,6 +71,9 @@ export default class MessagesController {
       content: content,
       isMention: isMention
     })
+
+    // Nova sprava = aktivita v kanali (neaktivne kanaly po 30 dnoch zanikaju)
+    await Channel.query().where('id', channelId).update({ lastActivityAt: DateTime.now() })
 
     await message.load('user', (userQuery) => {
       userQuery.select('id', 'nickname')

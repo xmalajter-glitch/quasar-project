@@ -201,7 +201,9 @@ function onChannelDeleted({ channelId, channelName, deletedBy }) {
   if (store.currentUser.status === 'offline') return
   const removed = removeChannel(c => Number(c.id) === Number(channelId))
   if (removed && deletedBy !== authStore.user?.id) {
-    $q.notify({ type: 'warning', message: t('layout.notify.channelDeleted', { channel: channelName }) })
+    // deletedBy = null -> kanal zanikol po 30 dnoch bez aktivity
+    const key = deletedBy === null ? 'layout.notify.channelExpired' : 'layout.notify.channelDeleted'
+    $q.notify({ type: 'warning', message: t(key, { channel: channelName }) })
   }
 }
 

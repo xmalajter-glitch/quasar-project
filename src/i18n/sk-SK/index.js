@@ -74,6 +74,7 @@ export default {
     admin: 'Správca',
     notify: {
       channelDeleted: 'Kanál {channel} bol zrušený správcom.',
+      channelExpired: 'Kanál {channel} zanikol po 30 dňoch bez aktivity.',
       bannedByAdmin: 'Správca {admin} vás natrvalo vyhodil z kanála {channel}.',
       bannedByVote: 'Členovia vás vyhodili z kanála {channel}. Máte trvalý ban.',
       revoked: 'Správca {admin} vás odobral z kanála {channel}.',
