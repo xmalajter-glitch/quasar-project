@@ -35,17 +35,22 @@ Ws.io?.on('connection', (socket) => {
   const userId: number = socket.data.userId
   console.log(`New WebSocket connection ${socket.id} (user ${userId})`)
 
-  // Osobna miestnost pouzivatela - pre udalosti urcene iba jemu (napr. pozvanka)
+  // Vsetky spojenia pouzivatela (na ich adresovanie zo servera)
   socket.join(`user_${userId}`)
   connections.set(userId, (connections.get(userId) ?? 0) + 1)
+
+  // Stav posiela klient uz pri pripojeni, aby sa offline pouzivatel nepripojil do miestnosti
+  const initialStatus = socket.handshake.auth?.status
+  presence.set(userId, STATUSES.includes(initialStatus) ? initialStatus : 'online')
+
+  // Osobne udalosti (pozvanka, ban, revoke) chodia iba ked pouzivatel nie je offline
+  if (presence.get(userId) !== 'offline') socket.join(`inbox_${userId}`)
 
   // Klient po pripojení povie, v akom je stave (identitu uz pozname z tokenu)
   socket.on('identify', (payload) => {
     const status = STATUSES.includes(payload?.status) ? payload.status : 'online'
-    presence.set(userId, status)
+    setStatus(status)
 
-    // ostatným oznám zmenu
-    Ws.io?.emit('presence:update', { userId, status })
     // novému klientovi pošli stav všetkých
     socket.emit('presence:all', Object.fromEntries(presence))
   })
@@ -53,14 +58,33 @@ Ws.io?.on('connection', (socket) => {
   // Zmena stavu (online / dnd / offline)
   socket.on('setStatus', (status) => {
     if (!STATUSES.includes(status)) return
-    presence.set(userId, status)
-    Ws.io?.emit('presence:update', { userId, status })
+    setStatus(status)
   })
 
-  // Do miestnosti kanala sa moze pripojit iba jeho aktivny clen
+  // V offline stave pouzivatelovi neprichadzaju spravy ani udalosti kanalov:
+  // jeho spojenia opustia miestnosti kanalov aj osobnu miestnost. Po navrate do
+  // online/dnd sa vrati do osobnej miestnosti a klient sa znovu pripoji do kanalov.
+  async function setStatus(status: string) {
+    presence.set(userId, status)
+    Ws.io?.emit('presence:update', { userId, status })
+
+    if (status !== 'offline') {
+      Ws.io?.in(`user_${userId}`).socketsJoin(`inbox_${userId}`)
+      return
+    }
+
+    const sockets = (await Ws.io?.in(`user_${userId}`).fetchSockets()) ?? []
+    for (const s of sockets) {
+      const rooms = [...s.rooms].filter((r) => r.startsWith('channel_') || r === `inbox_${userId}`)
+      rooms.forEach((r) => s.leave(r))
+    }
+  }
+
+  // Do miestnosti kanala sa moze pripojit iba jeho aktivny clen, a nie v offline stave
   socket.on('joinChannel', async (channelId) => {
     const id = Number(channelId)
     if (!Number.isInteger(id)) return
+    if (presence.get(userId) === 'offline') return
 
     const membership = await ChannelUser.query()
       .where('channelId', id)
@@ -69,6 +93,7 @@ Ws.io?.on('connection', (socket) => {
       .first()
 
     if (!membership) return
+    if (presence.get(userId) === 'offline') return // medzitym sa prepol do offline
     socket.join(`channel_${id}`)
   })
 

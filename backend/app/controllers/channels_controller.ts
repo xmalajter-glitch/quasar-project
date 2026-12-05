@@ -172,7 +172,7 @@ export default class ChannelsController {
   // Oznamenie pozvanemu pouzivatelovi, aby sa mu kanal hned zobrazil v zozname
   private notifyInvited(channel: Channel, targetUserId: number, invitedBy: string) {
     this.notifyMembersChanged(channel.id)
-    Ws.io?.to(`user_${targetUserId}`).emit('channel:invited', {
+    Ws.io?.to(`inbox_${targetUserId}`).emit('channel:invited', {
       channel: {
         id: channel.id,
         channelName: channel.channelName,
@@ -218,7 +218,7 @@ export default class ChannelsController {
     await targetMembership.save()
 
     const userRoom = `user_${targetUser.id}`
-    Ws.io?.to(userRoom).emit('channel:revoked', {
+    Ws.io?.to(`inbox_${targetUser.id}`).emit('channel:revoked', {
       channelId: channel.id,
       channelName: channel.channelName,
       revokedBy: currentUser.nickname,
@@ -320,7 +320,7 @@ export default class ChannelsController {
   private notifyBanned(channel: Channel, targetUserId: number, bannedBy: string | null) {
     const userRoom = `user_${targetUserId}`
 
-    Ws.io?.to(userRoom).emit('channel:banned', {
+    Ws.io?.to(`inbox_${targetUserId}`).emit('channel:banned', {
       channelId: channel.id,
       channelName: channel.channelName,
       bannedBy,
