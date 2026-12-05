@@ -8,8 +8,10 @@ declare module '@vue/runtime-core' {
   }
 }
 
-// Nastavenie zakladnej URL adresy nasho backendu
-const api = axios.create({ baseURL: 'http://localhost:3333/api/v1' })
+// Adresa backendu: QCLI_API_URL z .env (napr. QCLI_API_URL=http://192.168.1.10:3333), inak localhost
+export const API_URL: string = import.meta.env.QCLI_API_URL || 'http://localhost:3333'
+
+const api = axios.create({ baseURL: `${API_URL}/api/v1` })
 
 export default boot(({ app }: any) => {
   api.interceptors.request.use((config) => {
