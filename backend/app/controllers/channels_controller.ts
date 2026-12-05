@@ -3,6 +3,7 @@ import Channel from '#models/channel'
 import ChannelUser from '#models/channel_user'
 import User from '#models/user'
 import Ws from '#services/ws'
+import db from '@adonisjs/lucid/services/db'
 
 export default class ChannelsController {
   
@@ -132,6 +133,11 @@ export default class ChannelsController {
           targetMembership.kickCount = 0
           targetMembership.invited = true
           await targetMembership.save()
+          await db
+            .from('kick_votes')
+            .where('channel_id', channel.id)
+            .where('target_id', targetUser.id)
+            .delete()
           this.notifyInvited(channel, targetUser.id, currentUser.nickname)
           return response.ok({ message: `${nickname} was unbanned and their access restored.` })
         }
@@ -270,9 +276,30 @@ export default class ChannelsController {
       return response.ok({ message: `The admin permanently banned ${nickname} from the channel.` })
     }
 
-    // Ak vyhadzuje bezny clen, spustime hlasovanie
-    targetMembership.kickCount += 1
-    
+    // Ak vyhadzuje bezny clen, spustime hlasovanie - kazdy clen ma jeden hlas
+    const inserted = await db
+      .table('kick_votes')
+      .insert({
+        channel_id: channel.id,
+        target_id: targetUser.id,
+        voter_id: currentUser.id,
+        created_at: new Date(),
+      })
+      .onConflict(['channel_id', 'target_id', 'voter_id'])
+      .ignore()
+      .returning('id')
+
+    if (inserted.length === 0) {
+      return response.badRequest({ message: `You have already voted to kick ${nickname}.` })
+    }
+
+    const [{ count }] = await db
+      .from('kick_votes')
+      .where('channel_id', channel.id)
+      .where('target_id', targetUser.id)
+      .count('* as count')
+    targetMembership.kickCount = Number(count)
+
     if (targetMembership.kickCount >= 3) {
       targetMembership.status = 'banned'
       await targetMembership.save()

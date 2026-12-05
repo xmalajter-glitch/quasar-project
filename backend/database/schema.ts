@@ -72,6 +72,21 @@ export class ChannelSchema extends BaseModel {
   declare updatedAt: DateTime | null
 }
 
+export class KickVoteSchema extends BaseModel {
+  static $columns = ['channelId', 'createdAt', 'id', 'targetId', 'voterId'] as const
+  $columns = KickVoteSchema.$columns
+  @column()
+  declare channelId: number | null
+  @column.dateTime({ autoCreate: true })
+  declare createdAt: DateTime
+  @column({ isPrimary: true })
+  declare id: number
+  @column()
+  declare targetId: number | null
+  @column()
+  declare voterId: number | null
+}
+
 export class MessageSchema extends BaseModel {
   static $columns = ['channelId', 'content', 'createdAt', 'id', 'isMention', 'updatedAt', 'userId'] as const
   $columns = MessageSchema.$columns
