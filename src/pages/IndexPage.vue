@@ -55,6 +55,7 @@
         v-model="newMessage"
         outlined
         dense
+        maxlength="2000"
         :placeholder="$t('chat.placeholder')"
         @keyup.enter="sendMessage"
         @update:model-value="simulateTyping"

@@ -181,13 +181,13 @@ export interface Registry {
     methods: ["POST"]
     pattern: '/api/v1/channels/:channel_id/messages'
     types: {
-      body: {}
+      body: ExtractBody<InferInput<(typeof import('#validators/message').messageValidator)>>
       paramsTuple: [ParamValue]
       params: { channel_id: ParamValue }
-      query: {}
+      query: ExtractQuery<InferInput<(typeof import('#validators/message').messageValidator)>>
       response: ExtractResponse<Awaited<ReturnType<import('#controllers/messages_controller').default['store']>>>
-      errorResponse: ExtractErrorResponse<Awaited<ReturnType<import('#controllers/messages_controller').default['store']>>>
-      rawResponse: ExtractRawResponse<Awaited<ReturnType<import('#controllers/messages_controller').default['store']>>>
+      errorResponse: ExtractErrorResponse<Awaited<ReturnType<import('#controllers/messages_controller').default['store']>>> | { status: 422; response: { errors: SimpleError[] } }
+      rawResponse: ExtractRawResponse<Awaited<ReturnType<import('#controllers/messages_controller').default['store']>>> | { status: 422; response: { errors: SimpleError[] } }
     }
   }
   'channels.channels.channel_users': {

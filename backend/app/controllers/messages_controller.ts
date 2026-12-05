@@ -4,6 +4,7 @@ import ChannelUser from '#models/channel_user'
 import Ws from '#services/ws'
 import Channel from '#models/channel'
 import { DateTime } from 'luxon'
+import { messageValidator } from '#validators/message'
 
 export default class MessagesController {
   
@@ -48,7 +49,7 @@ export default class MessagesController {
   async store({ request, params, auth, response }: HttpContext) {
     const currentUser = auth.use('api').user!
     const channelId = params.channel_id
-    const { content } = request.only(['content'])
+    const { content } = await request.validateUsing(messageValidator)
 
     // Overenie, ci je pouzivatel clenom kanala a ci ma aktivny status
     const isMember = await ChannelUser.query()
