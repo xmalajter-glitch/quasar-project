@@ -48,7 +48,7 @@
           </span>
           <span v-if="index < Object.keys(typingUsers).length - 1">, </span>
         </span>
-        <em> is typing...</em>
+        <em class="q-ml-xs">{{ $t('chat.typingSuffix', Object.keys(typingUsers).length) }}</em>
       </div>
 
       <q-input
@@ -76,7 +76,7 @@
             "{{ typingUsers[selectedTypingUser].text }}"
           </span>
           <span v-else class="text-grey-5">
-            Používateľ prestal písať alebo správu odoslal.
+            {{ $t('chat.stoppedTyping') }}
           </span>
         </q-card-section>
         <q-card-actions align="right">

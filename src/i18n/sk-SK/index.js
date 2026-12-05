@@ -95,6 +95,8 @@ export default {
     typing: '{user} píše...',
     showLive: 'Zobraziť live text',
     liveTitle: '{user} práve píše:',
+    typingSuffix: 'píše... | píšu...',
+    stoppedTyping: 'Používateľ prestal písať alebo správu odoslal.',
     close: 'Zavrieť',
     placeholder: "Napíšte správu alebo použite príkaz (napr. /join, /kick, /quit, {'@'}nickname)...",
     unknownSender: 'Neznámy',

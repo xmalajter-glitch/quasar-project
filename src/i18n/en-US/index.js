@@ -96,6 +96,8 @@ export default {
     typing: '{user} is typing...',
     showLive: 'Show live text',
     liveTitle: '{user} is typing:',
+    typingSuffix: 'is typing... | are typing...',
+    stoppedTyping: 'The user stopped typing or sent the message.',
     close: 'Close',
     placeholder: "Write a message or a command (e.g. /join, /kick, /quit, {'@'}nickname)...",
     unknownSender: 'Unknown',
