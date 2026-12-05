@@ -237,6 +237,11 @@ export default class ChannelsController {
     const channel = await Channel.findBy('channelName', channelName)
     if (!channel) return response.notFound({ message: 'Channel does not exist.' })
 
+    // V sukromnom kanali clenov odobera spravca cez /revoke
+    if (channel.isPrivate) {
+      return response.badRequest({ message: '/kick is for public channels. Use /revoke in a private channel.' })
+    }
+
     const targetUser = await User.findBy('nickname', nickname)
     if (!targetUser) return response.notFound({ message: 'No user with this nickname exists.' })
 
@@ -255,7 +260,6 @@ export default class ChannelsController {
         .first()
 
       if (!currentMember) return response.forbidden({ message: 'You are not a member of this channel.' })
-      if (channel.isPrivate) return response.forbidden({ message: 'Only the admin can kick users from a private channel.' })
     }
 
     // Zistenie stavu uzivatela, ktoreho chceme vyhodit
