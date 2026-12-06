@@ -6,7 +6,15 @@
       </q-card-section>
 
       <q-card-section class="q-pt-none">
-        <q-input v-model="name" outlined :label="$t('channel.name')" autofocus />
+        <q-input
+          v-model="name"
+          outlined
+          :label="$t('channel.name')"
+          :rules="[(val) => !val.trim() || CHANNEL_NAME_REGEX.test(val.trim()) || $t('channel.nameFormat')]"
+          maxlength="255"
+          autofocus
+          @keyup.enter="createChannel"
+        />
 
         <q-toggle v-model="isPrivate" :label="$t('channel.private')" class="q-mt-sm" />
       </q-card-section>
@@ -26,6 +34,7 @@
 
 <script setup>
 import { ref, computed } from 'vue'
+import { CHANNEL_NAME_REGEX } from '../store.js'
 
 const open = defineModel({ type: Boolean, default: false })
 const emit = defineEmits(['create'])
@@ -46,8 +55,7 @@ function createChannel() {
 }
 
 const canCreate = computed(() => {
-  const trimmed = name.value.trim()
-  return trimmed !== ''
+  return CHANNEL_NAME_REGEX.test(name.value.trim())
 })
 
 function reset() {

@@ -5,6 +5,7 @@ export default {
     private: 'Súkromný?',
     cancel: 'Zrušiť',
     create: 'Vytvoriť',
+    nameFormat: 'Názov kanála nesmie obsahovať medzery (max 255 znakov)',
   },
 
   login: {

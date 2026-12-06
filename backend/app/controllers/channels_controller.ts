@@ -4,6 +4,7 @@ import ChannelUser from '#models/channel_user'
 import User from '#models/user'
 import Ws from '#services/ws'
 import db from '@adonisjs/lucid/services/db'
+import { joinChannelValidator } from '#validators/channel'
 
 export default class ChannelsController {
   
@@ -28,7 +29,7 @@ export default class ChannelsController {
   // Spracovanie prikazu join
   async join({ request, auth, response }: HttpContext) {
     const user = auth.use('api').user!
-    const { channelName, isPrivate = false } = request.only(['channelName', 'isPrivate'])
+    const { channelName, isPrivate = false } = await request.validateUsing(joinChannelValidator)
 
     // Najdenie kanala, ci existuje
     let channel = await Channel.findBy('channelName', channelName)

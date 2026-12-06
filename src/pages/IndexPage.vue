@@ -92,7 +92,7 @@
 import { ref, onMounted, watch, onUnmounted, nextTick } from 'vue'
 import { useQuasar } from 'quasar'
 import { useI18n } from 'vue-i18n'
-import { store, removeChannel, joinChannel } from '../store.js'
+import { store, removeChannel, joinChannel, CHANNEL_NAME_REGEX } from '../store.js'
 import { api } from '../boot/axios'
 import { useAuthStore } from '../stores/auth'
 import { socket } from '../socket.js'
@@ -366,6 +366,7 @@ async function handleCommand(cmdText) {
     switch (command) {
       case '/join': {
         if (!targetName) throw new Error(t('chat.errors.missingChannelName'))
+        if (!CHANNEL_NAME_REGEX.test(targetName)) throw new Error(t('channel.nameFormat'))
         if (args[2] && args[2] !== 'private') {
           throw new Error(t('chat.errors.joinUsage'))
         }

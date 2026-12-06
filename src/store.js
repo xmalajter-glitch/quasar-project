@@ -2,6 +2,9 @@ import { reactive } from 'vue'
 import { socket } from './socket.js'
 import { api } from './boot/axios'
 
+// Same rule as backend/app/validators/channel.ts
+export const CHANNEL_NAME_REGEX = /^\S{1,255}$/
+
 const emptyChannel = () => ({ name: '', type: 'public', isInvited: false })
 
 export const store = reactive({
@@ -33,7 +36,15 @@ export const store = reactive({
 
 // Pripojenie do kanala alebo jeho vytvorenie (prikaz /join aj dialog "Novy kanal")
 export async function joinChannel(name, isPrivate = false) {
-  const response = await api.post('/channels/join', { channelName: name, isPrivate })
+  let response
+  try {
+    response = await api.post('/channels/join', { channelName: name, isPrivate })
+  } catch (error) {
+    // 422 validation errors come as an errors array, not a message
+    const validationMessage = error.response?.data?.errors?.[0]?.message
+    if (validationMessage) throw new Error(validationMessage, { cause: error })
+    throw error
+  }
   const ch = response.data.channel
 
   let channel = store.channels.find((c) => c.name === ch.channelName)

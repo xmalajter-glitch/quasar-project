@@ -6,6 +6,7 @@ export default {
     private: 'Private?',
     cancel: 'Cancel',
     create: 'Create',
+    nameFormat: 'Channel name cannot contain spaces (max 255 characters)',
   },
 
   login: {

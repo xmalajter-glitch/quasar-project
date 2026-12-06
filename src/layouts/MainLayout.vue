@@ -357,7 +357,10 @@ async function handleAddChannel(channel) {
     const message = await joinChannel(channel.name, channel.isPrivate)
     $q.notify({ type: 'positive', message })
   } catch (error) {
-    $q.notify({ type: 'negative', message: error.response?.data?.message || t('layout.notify.createFailed') })
+    $q.notify({
+      type: 'negative',
+      message: error.response?.data?.message || (error.response ? null : error.message) || t('layout.notify.createFailed'),
+    })
   }
 }
 
@@ -368,7 +371,7 @@ async function loadChannelUsers(channelName) {
     return
   }
   try {
-    const response = await api.get(`/channels/${channelName}/users`)
+    const response = await api.get(`/channels/${encodeURIComponent(channelName)}/users`)
     channelUsers.value = response.data.map(user => ({
       id: user.id,
       nick: user.nickname,
