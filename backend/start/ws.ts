@@ -23,7 +23,11 @@ Ws.io?.use(async (socket, next) => {
     const accessToken = await User.accessTokens.verify(new Secret(token))
     if (!accessToken) return next(new Error('unauthorized'))
 
-    socket.data.userId = Number(accessToken.tokenableId)
+    const user = await User.find(accessToken.tokenableId)
+    if (!user) return next(new Error('unauthorized'))
+
+    socket.data.userId = user.id
+    socket.data.nickname = user.nickname
     next()
   } catch {
     next(new Error('unauthorized'))
@@ -111,12 +115,12 @@ Ws.io?.on('connection', (socket) => {
     if (!socket.rooms.has(`channel_${id}`)) return
 
     const text = typeof payload?.text === 'string' ? payload.text : ''
-    const nickname = typeof payload?.nickname === 'string' ? payload.nickname : ''
 
+    // Nickname from the token, not the payload, so it can't be spoofed
     socket.to(`channel_${id}`).emit('typing:update', {
       channelId: id,
       userId,
-      nickname,
+      nickname: socket.data.nickname,
       text,
     })
   })
