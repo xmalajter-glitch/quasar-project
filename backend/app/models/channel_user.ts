@@ -17,9 +17,6 @@ export default class ChannelUser extends BaseModel {
   @column()
   declare status: string
 
-  @column()
-  declare kickCount: number
-
   // Neprecitana pozvanka do kanala
   @column()
   declare invited: boolean

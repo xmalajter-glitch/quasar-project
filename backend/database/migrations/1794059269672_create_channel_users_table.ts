@@ -6,10 +6,9 @@ export default class extends BaseSchema {
   async up() {
     this.schema.createTable(this.tableName, (table) => {
       table.increments('id').notNullable()
-      table.integer('user_id').unsigned().references('users.id').onDelete('CASCADE')
-      table.integer('channel_id').unsigned().references('channels.id').onDelete('CASCADE')
-      table.string('status').defaultTo('active') // Môže byť 'active', 'banned'
-      table.integer('kick_count').defaultTo(0) // Počítadlo vyhodení
+      table.integer('user_id').notNullable().unsigned().references('users.id').onDelete('CASCADE')
+      table.integer('channel_id').notNullable().unsigned().references('channels.id').onDelete('CASCADE')
+      table.string('status').defaultTo('active') // 'active', 'left' or 'banned'
       table.timestamp('created_at').notNullable()
       table.timestamp('updated_at').nullable()
       

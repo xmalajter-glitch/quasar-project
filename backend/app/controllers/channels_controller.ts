@@ -131,7 +131,6 @@ export default class ChannelsController {
         // Spravca moze zrusit ban
         if (isCurrentUserAdmin) {
           targetMembership.status = 'active'
-          targetMembership.kickCount = 0
           targetMembership.invited = true
           await targetMembership.save()
           await db
@@ -303,17 +302,16 @@ export default class ChannelsController {
       .where('channel_id', channel.id)
       .where('target_id', targetUser.id)
       .count('* as count')
-    targetMembership.kickCount = Number(count)
+    const votes = Number(count)
 
-    if (targetMembership.kickCount >= 3) {
+    if (votes >= 3) {
       targetMembership.status = 'banned'
       await targetMembership.save()
       this.notifyBanned(channel, targetUser.id, null)
       return response.ok({ message: `${nickname} received 3 votes and is permanently banned.` })
     }
 
-    await targetMembership.save()
-    return response.ok({ message: `You voted to kick ${nickname}. They now have ${targetMembership.kickCount}/3 votes.` })
+    return response.ok({ message: `You voted to kick ${nickname}. They now have ${votes}/3 votes.` })
   }
 
   // Oznamenie vyhodenemu pouzivatelovi, aby mu kanal hned zmizol zo zoznamu

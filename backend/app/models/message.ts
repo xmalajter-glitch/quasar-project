@@ -17,14 +17,8 @@ export default class Message extends BaseModel {
   @column()
   declare content: string
 
-  @column()
-  declare isMention: boolean
-
   @column.dateTime({ autoCreate: true })
   declare createdAt: DateTime
-
-  @column.dateTime({ autoCreate: true, autoUpdate: true })
-  declare updatedAt: DateTime | null
 
   // Relacie
   @belongsTo(() => User)

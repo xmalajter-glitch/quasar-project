@@ -33,10 +33,10 @@ export class AuthAccessTokenSchema extends BaseModel {
 }
 
 export class ChannelUserSchema extends BaseModel {
-  static $columns = ['channelId', 'createdAt', 'id', 'invited', 'kickCount', 'status', 'updatedAt', 'userId'] as const
+  static $columns = ['channelId', 'createdAt', 'id', 'invited', 'status', 'updatedAt', 'userId'] as const
   $columns = ChannelUserSchema.$columns
   @column()
-  declare channelId: number | null
+  declare channelId: number
   @column.dateTime({ autoCreate: true })
   declare createdAt: DateTime
   @column({ isPrimary: true })
@@ -44,20 +44,18 @@ export class ChannelUserSchema extends BaseModel {
   @column()
   declare invited: boolean
   @column()
-  declare kickCount: number | null
-  @column()
   declare status: string | null
   @column.dateTime({ autoCreate: true, autoUpdate: true })
   declare updatedAt: DateTime | null
   @column()
-  declare userId: number | null
+  declare userId: number
 }
 
 export class ChannelSchema extends BaseModel {
   static $columns = ['adminId', 'channelName', 'createdAt', 'id', 'isPrivate', 'lastActivityAt', 'updatedAt'] as const
   $columns = ChannelSchema.$columns
   @column()
-  declare adminId: number | null
+  declare adminId: number
   @column()
   declare channelName: string
   @column.dateTime({ autoCreate: true })
@@ -65,7 +63,7 @@ export class ChannelSchema extends BaseModel {
   @column({ isPrimary: true })
   declare id: number
   @column()
-  declare isPrivate: boolean | null
+  declare isPrivate: boolean
   @column.dateTime()
   declare lastActivityAt: DateTime | null
   @column.dateTime({ autoCreate: true, autoUpdate: true })
@@ -76,22 +74,22 @@ export class KickVoteSchema extends BaseModel {
   static $columns = ['channelId', 'createdAt', 'id', 'targetId', 'voterId'] as const
   $columns = KickVoteSchema.$columns
   @column()
-  declare channelId: number | null
+  declare channelId: number
   @column.dateTime({ autoCreate: true })
   declare createdAt: DateTime
   @column({ isPrimary: true })
   declare id: number
   @column()
-  declare targetId: number | null
+  declare targetId: number
   @column()
-  declare voterId: number | null
+  declare voterId: number
 }
 
 export class MessageSchema extends BaseModel {
-  static $columns = ['channelId', 'content', 'createdAt', 'id', 'isMention', 'updatedAt', 'userId'] as const
+  static $columns = ['channelId', 'content', 'createdAt', 'id', 'userId'] as const
   $columns = MessageSchema.$columns
   @column()
-  declare channelId: number | null
+  declare channelId: number
   @column()
   declare content: string
   @column.dateTime({ autoCreate: true })
@@ -99,11 +97,7 @@ export class MessageSchema extends BaseModel {
   @column({ isPrimary: true })
   declare id: number
   @column()
-  declare isMention: boolean | null
-  @column.dateTime({ autoCreate: true, autoUpdate: true })
-  declare updatedAt: DateTime | null
-  @column()
-  declare userId: number | null
+  declare userId: number
 }
 
 export class UserSchema extends BaseModel {

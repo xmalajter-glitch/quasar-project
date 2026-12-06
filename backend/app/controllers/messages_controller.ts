@@ -62,15 +62,11 @@ export default class MessagesController {
       return response.forbidden({ message: 'You cannot send messages to this channel.' })
     }
 
-    // Kontrola, ci sprava obsahuje mention
-    const isMention = content.includes('@')
-
     // Ulozenie do databazy
     const message = await Message.create({
       userId: currentUser.id,
       channelId: channelId,
       content: content,
-      isMention: isMention
     })
 
     // Nova sprava = aktivita v kanali (neaktivne kanaly po 30 dnoch zanikaju)

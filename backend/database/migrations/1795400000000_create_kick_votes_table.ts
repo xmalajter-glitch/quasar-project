@@ -6,9 +6,9 @@ export default class extends BaseSchema {
   async up() {
     this.schema.createTable(this.tableName, (table) => {
       table.increments('id').notNullable()
-      table.integer('channel_id').unsigned().references('channels.id').onDelete('CASCADE')
-      table.integer('target_id').unsigned().references('users.id').onDelete('CASCADE')
-      table.integer('voter_id').unsigned().references('users.id').onDelete('CASCADE')
+      table.integer('channel_id').notNullable().unsigned().references('channels.id').onDelete('CASCADE')
+      table.integer('target_id').notNullable().unsigned().references('users.id').onDelete('CASCADE')
+      table.integer('voter_id').notNullable().unsigned().references('users.id').onDelete('CASCADE')
       table.timestamp('created_at').notNullable()
 
       // Jeden clen moze hlasovat za vyhodenie daneho pouzivatela iba raz
