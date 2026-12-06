@@ -18,7 +18,7 @@ const AuthFinder = withAuthFinder(() => hash.use(), {
 export default class User extends compose(BaseModel, AuthFinder) {
   
   // 3. Konfiguracia pre accessTokens
-  static accessTokens = DbAccessTokensProvider.forModel(User)
+  static accessTokens = DbAccessTokensProvider.forModel(User, { expiresIn: '30 days' })
 
   @column({ isPrimary: true })
   declare id: number
