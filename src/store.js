@@ -76,3 +76,20 @@ export function removeChannel(match) {
   }
   return true
 }
+
+export function selectChannel(channel) {
+  store.currentChannel = channel
+
+  // Otvorenim kanala sa zvyraznenie pozvanky zrusi (aj na serveri, aby nepretrvalo po reloade)
+  if (channel.isInvited) {
+    channel.isInvited = false
+    api.post(`/channels/${channel.id}/invite/seen`).catch((error) => {
+      console.error('Failed to mark the invite as seen:', error)
+    })
+  }
+}
+
+export function selectChannelById(id) {
+  const channel = store.channels.find((c) => Number(c.id) === Number(id))
+  if (channel) selectChannel(channel)
+}

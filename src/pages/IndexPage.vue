@@ -92,7 +92,7 @@
 import { ref, onMounted, watch, onUnmounted, nextTick } from 'vue'
 import { useQuasar } from 'quasar'
 import { useI18n } from 'vue-i18n'
-import { store, removeChannel, joinChannel, CHANNEL_NAME_REGEX } from '../store.js'
+import { store, removeChannel, joinChannel, selectChannelById, CHANNEL_NAME_REGEX } from '../store.js'
 import { api } from '../boot/axios'
 import { useAuthStore } from '../stores/auth'
 import { socket } from '../socket.js'
@@ -173,8 +173,26 @@ function maybeNotify(msg) {
 
   // Ak app nie je visible, posle sa systemova notifikacia
   if ('Notification' in window && Notification.permission === 'granted') {
-    const n = new Notification(msg.sender, { body: preview })
-    n.onclick = () => window.focus()
+    showSystemNotification(msg, preview).catch((error) => {
+      console.error('Failed to show notification:', error)
+    })
+  }
+}
+
+// Android and iOS only allow notifications via the service worker
+async function showSystemNotification(msg, preview) {
+  const options = { body: preview, data: { channelId: Number(msg.channelId) } }
+
+  const registration = await navigator.serviceWorker?.getRegistration()
+  if (registration?.active) {
+    await registration.showNotification(msg.sender, options)
+    return
+  }
+
+  const n = new Notification(msg.sender, options)
+  n.onclick = () => {
+    window.focus()
+    selectChannelById(msg.channelId)
   }
 }
 

@@ -167,9 +167,9 @@
 
 <script setup>
 import { ref, computed, onMounted, onUnmounted, watch } from 'vue'
-import { useRouter } from 'vue-router'
+import { useRouter, useRoute } from 'vue-router'
 import { api } from '../boot/axios'
-import { store, removeChannel, joinChannel } from '../store.js'
+import { store, removeChannel, joinChannel, selectChannel, selectChannelById } from '../store.js'
 import { useAuthStore } from '../stores/auth'
 import { socket } from '../socket.js'
 import CreateChannelDialog from '@/components/CreateChannelDialog.vue'
@@ -177,6 +177,7 @@ import { useQuasar } from 'quasar'
 import { useI18n } from 'vue-i18n'
 
 const router = useRouter()
+const route = useRoute()
 const $q = useQuasar()
 const { t } = useI18n()
 const authStore = useAuthStore()
@@ -313,10 +314,23 @@ onMounted(async () => {
   if (socket.connected) identify()
   else socket.connect()
 
+  navigator.serviceWorker?.addEventListener('message', onServiceWorkerMessage)
+
   await fetchChannels()
+
+  // Opened from a notification while the app was closed (/?channel=<id>)
+  if (route.query.channel) {
+    selectChannelById(route.query.channel)
+    router.replace({ query: {} })
+  }
 })
 
+function onServiceWorkerMessage(event) {
+  if (event.data?.type === 'open-channel') selectChannelById(event.data.channelId)
+}
+
 onUnmounted(() => {
+  navigator.serviceWorker?.removeEventListener('message', onServiceWorkerMessage)
   socket.off('connect', identify)
   socket.off('presence:all', onPresenceAll)
   socket.off('presence:update', onPresenceUpdate)
@@ -380,18 +394,6 @@ async function loadChannelUsers(channelName) {
   } catch (error) {
     console.error('Failed to load channel members:', error)
     channelUsers.value = []
-  }
-}
-
-function selectChannel(channel) {
-  store.currentChannel = channel
-
-  // Otvorenim kanala sa zvyraznenie pozvanky zrusi (aj na serveri, aby nepretrvalo po reloade)
-  if (channel.isInvited) {
-    channel.isInvited = false
-    api.post(`/channels/${channel.id}/invite/seen`).catch((error) => {
-      console.error('Failed to mark the invite as seen:', error)
-    })
   }
 }
 
